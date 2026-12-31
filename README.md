@@ -33,3 +33,5 @@ iex "& { $(irm https://raw.githubusercontent.com/<owner>/<repo>/main/install.ps1
 .\build_desktop.ps1
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+one line command to install the app
+iex "& { $(irm https://raw.githubusercontent.com/miheernaik98/collab-studio/main/install.ps1) } -Repo miheernaik98/collab-studio"
