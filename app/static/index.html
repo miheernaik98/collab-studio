@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collab Studio — Mission Desk</title>
+  <link rel="icon" type="image/x-icon" href="/static/app.ico" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body data-polarity="light" data-run-state="idle">
+  <!-- Full-window Drag & Drop File Overlay -->
+  <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <strong>Drop files to attach to this session</strong>
+      <span>Staged in your workspace for OpenCode, Antigravity, Gemini, Claude &amp; Jarvis</span>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- 3-Zone Mission Desk App Shell -->
+  <div class="md-app">
+    <!-- Zone 1: Slim Left Navigation Rail -->
+    <aside class="md-rail" aria-label="Workspace Navigation">
+      <button type="button" id="brandHomeBtn" class="rail-brand" title="Collab Studio — Mission Desk">
+        <img src="/static/app.png" alt="CS" />
+      </button>
+
+      <nav class="rail-nav">
+        <button type="button" class="rail-btn active" data-view="studio" title="Collaboration Studio">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Studio</span>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="agents" title="Manage & Create AI Agents">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+          <span>Agents</span>
+          <em id="railAgentCount" class="rail-badge">0</em>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="jarvis" title="Jarvis Full Desktop Automation">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><circle cx="12" cy="10" r="2.2"/></svg>
+          <span>Jarvis</span>
+          <em id="railJarvisDot" class="rail-dot hidden"></em>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="files" title="File Tray & OpenCode / Antigravity Handoff">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          <span>Files</span>
+          <em id="railFileCount" class="rail-badge hidden">0</em>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="keys" title="API Keys & Config Hygiene">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+          <span>Keys</span>
+          <em id="railDiagBadge" class="rail-badge warn hidden">0</em>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" id="railNewAgentBtn" class="rail-btn compact" title="Create New AI Agent">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>+ Agent</span>
+        </button>
+        <button type="button" id="watchGuideBtn" class="rail-btn compact" title="Optional Walkthrough Video">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          <span>Guide</span>
+        </button>
+        <button type="button" id="polarityToggleBtn" class="rail-btn compact" title="Switch Warm Paper / Deep Graphite">
+          <span id="polarityIcon" style="font-size:15px;">◐</span>
+          <span id="polarityLabel">Dark</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column: Top Bar + Center Stage + Docked Composer -->
+    <div class="md-main">
+      <!-- Top Context Bar -->
+      <header class="md-topbar">
+        <div class="topbar-left">
+          <button type="button" id="sessionTitleBtn" class="session-title-btn" title="Click to rename session">
+            <span id="sessionTitleText">Untitled Session</span>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+
+          <div class="mode-seg" id="modeTabs" role="tablist" aria-label="Collaboration Mode">
+            <button type="button" class="mode-tab active" data-mode="council" title="Parallel responses + Lead Synthesizer">Council</button>
+            <button type="button" class="mode-tab" data-mode="pipeline" title="Sequential Stage 1 → 2 → 3 handoff">Pipeline</button>
+            <button type="button" class="mode-tab" data-mode="debate" title="Multi-round peer critique &amp; refinement">Debate</button>
+            <button type="button" class="mode-tab" data-mode="direct" title="Direct single-agent run">Direct</button>
+          </div>
+          <button type="button" id="topbarJarvisBtn" class="topbar-jarvis-btn" title="Open Jarvis Desktop Automation">
+            <span class="pulse-dot"></span> Jarvis
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <div class="workspace-chip" title="Shared project folder passed to OpenCode, Claude & Antigravity">
+            <span id="workspaceValidDot" class="path-dot"></span>
+            <input id="workspaceInput" type="text" placeholder="Workspace folder..." />
+            <button id="browseWorkspaceBtn" type="button" class="chip-inline-btn">Browse</button>
+          </div>
+
+          <button id="newSessionBtn" type="button" class="btn ghost sm" title="Start a fresh session">+ New</button>
+          <button id="exportBtn" type="button" class="btn ghost sm" title="Export session as Markdown">Export</button>
+          <button id="toggleDrawerBtn" type="button" class="btn ghost sm" title="Toggle Context Drawer">Drawer</button>
+        </div>
+      </header>
+
+      <!-- Center Views Container -->
+      <div class="md-workspace-body">
+        <main class="md-stage" id="mdStage">
+          <!-- VIEW 1: STUDIO -->
+          <section id="viewStudio" class="stage-view active">
+            <!-- Sticky Flow Ribbon (shown during/after runs) -->
+            <div id="flowRibbon" class="flow-ribbon hidden">
+              <div id="flowNodes" class="flow-nodes"></div>
+              <div class="flow-meta">
+                <span id="flowPhaseLabel" class="flow-phase">Idle</span>
+                <span id="flowTimer" class="flow-timer mono">0.0s</span>
+              </div>
+            </div>
+
+            <!-- Empty Mission Desk Welcome -->
+            <div id="emptyStudio" class="empty-desk">
+              <div class="empty-desk-head">
+                <div class="desk-kicker">MISSION DESK · LOCAL MULTI-AGENT WORKSPACE</div>
+                <h1>Coordinate agents, files &amp; your desktop from one quiet desk.</h1>
+                <p>No Docker. No hidden loops. Clear flow, built-in file handoff for <strong>OpenCode</strong> &amp; <strong>Antigravity</strong>, and guarded <strong>Jarvis</strong> automation.</p>
+              </div>
+
+              <!-- Readiness & Config Hygiene Strip -->
+              <div id="readinessStrip" class="readiness-strip"></div>
+              <div id="hygieneInlineBanner" class="hygiene-banner hidden"></div>
+
+              <!-- 3 Compact Starter Workflows -->
+              <div class="starter-grid">
+                <button type="button" class="starter-tile starter-card" data-mode="council" data-prompt="Compare architecture approaches for this task, list trade-offs and edge cases, and synthesize one concrete action plan.">
+                  <div class="tile-top">
+                    <span class="tile-tag">COUNCIL</span>
+                    <span class="tile-arrow">→</span>
+                  </div>
+                  <strong>Parallel Research Council</strong>
+                  <p>Run selected agents side-by-side and synthesize a unified plan.</p>
+                </button>
+                <button type="button" class="starter-tile starter-card" data-mode="pipeline" data-prompt="Stage 1: Inspect any attached files and outline the exact changes. Stage 2: Write clean implementation code. Stage 3: Audit for bugs, security, and missing tests.">
+                  <div class="tile-top">
+                    <span class="tile-tag">PIPELINE</span>
+                    <span class="tile-arrow">→</span>
+                  </div>
+                  <strong>File Audit &amp; Build Pipeline</strong>
+                  <p>Stage-by-stage handoff with full attached file context.</p>
+                </button>
+                <button type="button" class="starter-tile starter-card" data-action="jarvis">
+                  <div class="tile-top">
+                    <span class="tile-tag amber">JARVIS</span>
+                    <span class="tile-arrow">→</span>
+                  </div>
+                  <strong>Desktop App Automation</strong>
+                  <p>Let a vision agent observe, click, type &amp; control Windows apps safely.</p>
+                </button>
+              </div>
+
+              <div class="empty-quick-bar">
+                <button type="button" id="emptyAttachBtn" class="btn secondary sm">Attach Files</button>
+                <button type="button" id="emptyNewAgentBtn" class="btn primary sm">+ Create AI Agent</button>
+                <button type="button" id="emptyOpenKeysBtn" class="btn ghost sm">Check API Keys</button>
+                <span class="micro-note">Tip: Drag &amp; drop any file or press <kbd>Ctrl+V</kbd> to paste a screenshot.</span>
+              </div>
+            </div>
+
+            <!-- Collaboration Timeline -->
+            <div id="timeline" class="md-timeline hidden"></div>
+          </section>
+
+          <!-- VIEW 2: AGENTS -->
+          <section id="viewAgents" class="stage-view hidden">
+            <div class="view-header">
+              <div>
+                <div class="desk-kicker">ROSTER &amp; BUILDER</div>
+                <h2>AI Agents</h2>
+                <p>Add custom specialists, assign roles, attach persistent reference files, and toggle Jarvis vision access.</p>
+              </div>
+              <div class="view-actions">
+                <button type="button" id="refreshAgentsHealthBtn" class="btn secondary sm">↻ Refresh Status</button>
+                <button type="button" id="resetAgentsBtn" class="btn ghost sm">↺ Restore Defaults</button>
+                <button type="button" id="openCreateAgentBtn" class="btn primary sm">+ Create AI Agent</button>
+              </div>
+            </div>
+
+            <div class="template-strip" id="agentTemplatesStrip">
+              <span class="strip-label">1-Click Templates:</span>
+              <button type="button" class="tpl-pill" data-tpl="jarvis_gemini">Jarvis Operator (Gemini)</button>
+              <button type="button" class="tpl-pill" data-tpl="opencode_builder">OpenCode File Builder</button>
+              <button type="button" class="tpl-pill" data-tpl="openrouter_r1">DeepSeek R1 (OpenRouter)</button>
+              <button type="button" class="tpl-pill" data-tpl="claude_reviewer">Claude Reviewer</button>
+              <button type="button" class="tpl-pill" data-tpl="ollama_vision">Ollama Vision Local</button>
+              <button type="button" class="tpl-pill" data-tpl="security_auditor">Security Auditor</button>
+            </div>
+
+            <div id="agentsGrid" class="agents-grid"></div>
+          </section>
+
+          <!-- VIEW 3: JARVIS DESKTOP AUTOMATION -->
+          <section id="viewJarvis" class="stage-view hidden">
+            <div class="view-header">
+              <div>
+                <div class="desk-kicker">FULL DESKTOP AUTOMATION · SAFETY FIRST</div>
+                <h2>Jarvis Operator</h2>
+                <p>Observe → Plan → Approve/Execute → Verify across any Windows app. Press <kbd>Esc</kbd>, <kbd>Ctrl+Alt+Shift+S</kbd>, or move mouse to top-left corner to stop immediately.</p>
+              </div>
+              <div class="view-actions">
+                <span id="jarvisStatusPill" class="status-chip">Ready</span>
+                <button type="button" id="jarvisCaptureBtn" class="btn secondary sm">Capture Screen</button>
+                <button type="button" id="jarvisStopBtn" class="btn danger sm hidden">■ Stop Now (Esc)</button>
+              </div>
+            </div>
+
+            <div id="jarvisIneligibleBanner" class="hygiene-banner hidden"></div>
+
+            <div class="jarvis-grid">
+              <!-- Left Control Column -->
+              <div class="jarvis-panel">
+                <div class="panel-section">
+                  <label class="field-label">Vision Agent
+                    <select id="jarvisAgentSelect"></select>
+                  </label>
+                  <div id="jarvisAgentHint" class="field-hint"></div>
+                </div>
+
+                <div class="panel-section">
+                  <label class="field-label">Goal / Instruction
+                    <textarea id="jarvisGoalInput" rows="4" placeholder="e.g. Open Notepad, write a quick summary of the attached file, or switch to Chrome and check the tab..."></textarea>
+                  </label>
+                </div>
+
+                <div class="panel-section two-col">
+                  <label class="field-label">Execution Mode
+                    <select id="jarvisExecMode">
+                      <option value="step" selected>Step-by-step (safest)</option>
+                      <option value="auto">Auto (low &amp; medium)</option>
+                    </select>
+                  </label>
+                  <label class="field-label">Max Steps
+                    <input id="jarvisMaxSteps" type="number" min="1" max="40" value="15" />
+                  </label>
+                </div>
+
+                <div class="panel-section checks-stack">
+                  <label class="check-row">
+                    <input type="checkbox" id="jarvisAutoHideCheck" checked />
+                    <span>Auto-hide Collab Studio during capture &amp; clicks</span>
+                  </label>
+                  <label class="check-row">
+                    <input type="checkbox" id="jarvisAllScreensCheck" />
+                    <span>Capture all monitors (virtual screen)</span>
+                  </label>
+                  <label class="check-row danger-check">
+                    <input type="checkbox" id="jarvisAllowHighRiskCheck" />
+                    <span>Allow high-risk actions without pausing (shell, Alt+F4, .exe)</span>
+                  </label>
+                </div>
+
+                <button type="button" id="jarvisLaunchBtn" class="btn primary full-width">Launch Jarvis Task</button>
+
+                <!-- Pending Action Approval Card -->
+                <div id="jarvisApprovalCard" class="approval-card hidden">
+                  <div class="approval-head">
+                    <span id="approvalRiskBadge" class="risk-badge medium">MEDIUM</span>
+                    <strong id="approvalActionType">click</strong>
+                  </div>
+                  <p id="approvalReason" class="approval-reason"></p>
+                  <pre id="approvalParams" class="approval-params mono"></pre>
+                  <div class="approval-actions">
+                    <button type="button" id="jarvisApproveBtn" class="btn primary sm">Approve &amp; Run</button>
+                    <button type="button" id="jarvisSkipBtn" class="btn secondary sm">Skip Step</button>
+                    <button type="button" id="jarvisRejectStopBtn" class="btn danger sm">Stop Run</button>
+                  </div>
+                </div>
+
+                <!-- Active Windows Snapshot -->
+                <div class="panel-section">
+                  <div class="sub-head">Visible Windows</div>
+                  <div id="jarvisWindowsList" class="windows-list"></div>
+                </div>
+              </div>
+
+              <!-- Right Live Screen & Timeline Column -->
+              <div class="jarvis-viewport-col">
+                <div class="screen-frame">
+                  <div class="screen-frame-head">
+                    <span id="screenFrameMeta" class="mono">No capture yet — click Capture Screen or Launch</span>
+                    <span id="jarvisStepCounter" class="mono">Step 0</span>
+                  </div>
+                  <div class="screen-canvas" id="jarvisScreenCanvas">
+                    <img id="jarvisScreenImg" class="hidden" alt="Desktop capture preview" />
+                    <div id="jarvisMarker" class="jarvis-marker hidden" aria-hidden="true"></div>
+                    <div id="jarvisEmptyScreen" class="screen-placeholder">
+                      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      <span>Live desktop viewport will appear here with click crosshair overlay.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="jarvis-history-box">
+                  <div class="sub-head">Action Log</div>
+                  <div id="jarvisLogList" class="jarvis-log-list">
+                    <div class="muted-empty">No actions executed yet.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 4: FILES & HANDOFF -->
+          <section id="viewFiles" class="stage-view hidden">
+            <div class="view-header">
+              <div>
+                <div class="desk-kicker">SESSION FILE TRAY · OPENCODE &amp; ANTIGRAVITY BRIDGE</div>
+                <h2>Files &amp; Handoff</h2>
+                <p>Attach code, docs, PDFs, or screenshots once — pass them cleanly to OpenCode (<code>-f</code>), Antigravity, Gemini, Claude &amp; Jarvis.</p>
+              </div>
+              <div class="view-actions">
+                <button type="button" id="filesPickNativeBtn" class="btn secondary sm">Browse Files</button>
+                <button type="button" id="filesOpenFolderBtn" class="btn ghost sm">Open Uploads Folder</button>
+              </div>
+            </div>
+
+            <div class="dropzone-card" id="filesDropzone">
+              <input type="file" id="hiddenFileInput" multiple class="hidden" />
+              <div class="dz-text">
+                <strong>Drop files here, click to browse, or press <kbd>Ctrl+V</kbd> to paste a screenshot</strong>
+                <span>Max 25 MB per file · Staged under <code>.collab_uploads/&lt;session&gt;/</code> in your workspace</span>
+              </div>
+              <button type="button" id="filesUploadBtn" class="btn primary sm">Upload Files</button>
+            </div>
+
+            <div class="handoff-bar">
+              <div class="handoff-info">
+                <strong>Collaborate Externally</strong>
+                <span>Copy exact staged file paths and launch into OpenCode or Antigravity:</span>
+              </div>
+              <div class="handoff-btns">
+                <button type="button" class="btn secondary sm" data-handoff="opencode" data-launch="false">Copy OpenCode <code>-f</code> Cmd</button>
+                <button type="button" class="btn secondary sm" data-handoff="opencode" data-launch="true">Open in OpenCode Terminal</button>
+                <button type="button" class="btn secondary sm" data-handoff="antigravity" data-launch="true">Send to Antigravity</button>
+                <button type="button" class="btn ghost sm" data-handoff="clipboard" data-launch="false">Copy Paths</button>
+              </div>
+            </div>
+
+            <div id="filesGrid" class="files-grid"></div>
+          </section>
+
+          <!-- VIEW 5: KEYS & HYGIENE -->
+          <section id="viewKeys" class="stage-view hidden">
+            <div class="view-header">
+              <div>
+                <div class="desk-kicker">PROVIDERS &amp; CONFIG HYGIENE</div>
+                <h2>Keys &amp; Diagnostics</h2>
+                <p>Auto-detect pasted keys, repair misconfigured entries safely (secrets are always redacted), and verify live connectivity.</p>
+              </div>
+              <div class="view-actions">
+                <button type="button" id="refreshDiagnosticsBtn" class="btn secondary sm">↻ Re-run Audit</button>
+              </div>
+            </div>
+
+            <div id="diagnosticsPanel" class="diagnostics-panel"></div>
+
+            <!-- Smart Key Paste -->
+            <div class="smart-paste-card">
+              <div class="smart-paste-head">
+                <div>
+                  <strong>Universal Smart Key Paste</strong>
+                  <p>Paste any key (<code>AIza...</code>, <code>sk-or-...</code>, <code>sk-ant-...</code>, <code>gsk_...</code>, <code>sk-...</code>) — auto-routed to the right provider slot.</p>
+                </div>
+                <button type="button" id="smartPasteApplyBtn" class="btn primary sm">Route Key</button>
+              </div>
+              <div class="smart-paste-row">
+                <input id="smartKeyInput" type="password" placeholder="Paste API key here..." />
+                <span id="smartKeyStatus" class="smart-key-status">Waiting for key…</span>
+              </div>
+            </div>
+
+            <form id="settingsForm" class="settings-cards-grid">
+              <div class="provider-card">
+                <div class="provider-head">
+                  <div>
+                    <strong>Google Gemini / Antigravity</strong>
+                    <span class="badge-tag teal">Vision + Multimodal</span>
+                  </div>
+                  <button type="button" class="btn ghost sm" data-ext="https://aistudio.google.com/apikey">Get Key ↗</button>
+                </div>
+                <label class="field-label">Gemini API Key
+                  <input name="gemini_api_key" type="password" placeholder="AIza..." />
+                </label>
+                <label class="field-label">Antigravity CLI (<code>agy</code>) Path <span class="micro-note">(optional)</span>
+                  <input name="agy_bin" type="text" placeholder="C:\...\agy.exe" />
+                </label>
+                <div class="provider-foot">
+                  <button type="button" class="btn secondary sm test-prov-btn" data-kind="gemini">Test Gemini</button>
+                  <span id="test-res-gemini" class="test-res"></span>
+                </div>
+              </div>
+
+              <div class="provider-card">
+                <div class="provider-head">
+                  <div>
+                    <strong>OpenRouter</strong>
+                    <span class="badge-tag">100+ Cloud Models</span>
+                  </div>
+                  <button type="button" class="btn ghost sm" data-ext="https://openrouter.ai/keys">Get Key ↗</button>
+                </div>
+                <label class="field-label">OpenRouter API Key
+                  <input name="openrouter_api_key" type="password" placeholder="sk-or-v1-..." />
+                </label>
+                <div class="provider-foot">
+                  <button type="button" class="btn secondary sm test-prov-btn" data-kind="openai_compat" data-base="https://openrouter.ai/api/v1">Test OpenRouter</button>
+                  <span id="test-res-openrouter" class="test-res"></span>
+                </div>
+              </div>
+
+              <div class="provider-card">
+                <div class="provider-head">
+                  <div>
+                    <strong>OpenAI / Groq / Custom</strong>
+                    <span class="badge-tag">OpenAI-Compatible</span>
+                  </div>
+                  <button type="button" class="btn ghost sm" data-ext="https://platform.openai.com/api-keys">Get Key ↗</button>
+                </div>
+                <label class="field-label">API Key
+                  <input name="openai_api_key" type="password" placeholder="sk-... or gsk_..." />
+                </label>
+                <label class="field-label">Base URL
+                  <input name="openai_base_url" type="text" placeholder="https://api.openai.com/v1" />
+                </label>
+                <div class="provider-foot">
+                  <button type="button" class="btn secondary sm test-prov-btn" data-kind="openai_compat">Test Endpoint</button>
+                  <span id="test-res-openai_compat" class="test-res"></span>
+                </div>
+              </div>
+
+              <div class="provider-card">
+                <div class="provider-head">
+                  <div>
+                    <strong>Anthropic Claude</strong>
+                    <span class="badge-tag">CLI or API</span>
+                  </div>
+                  <button type="button" class="btn ghost sm" data-ext="https://console.anthropic.com/settings/keys">Get Key ↗</button>
+                </div>
+                <label class="field-label">Anthropic API Key
+                  <input name="anthropic_api_key" type="password" placeholder="sk-ant-..." />
+                </label>
+                <label class="field-label">Claude CLI Path
+                  <input name="claude_bin" type="text" placeholder="C:\...\claude.exe" />
+                </label>
+                <div class="provider-foot">
+                  <button type="button" class="btn secondary sm test-prov-btn" data-kind="claude">Test Claude</button>
+                  <span id="test-res-claude" class="test-res"></span>
+                </div>
+              </div>
+
+              <div class="provider-card">
+                <div class="provider-head">
+                  <div>
+                    <strong>OpenCode CLI</strong>
+                    <span class="badge-tag">Supports <code>-f</code> Files</span>
+                  </div>
+                </div>
+                <label class="field-label">OpenCode Binary Path
+                  <input name="opencode_bin" type="text" placeholder="C:\...\opencode-cli.exe" />
+                </label>
+                <div class="provider-foot">
+                  <button type="button" class="btn secondary sm test-prov-btn" data-kind="opencode">Test OpenCode</button>
+                  <span id="test-res-opencode" class="test-res"></span>
+                </div>
+              </div>
+
+              <div class="provider-card">
+                <div class="provider-head">
+                  <div>
+                    <strong>Ollama Local &amp; Defaults</strong>
+                    <span class="badge-tag">Private / Free</span>
+                  </div>
+                </div>
+                <label class="field-label">Ollama URL
+                  <input name="ollama_url" type="text" placeholder="http://localhost:11434" />
+                </label>
+                <div class="two-col">
+                  <label class="field-label">Timeout (s)
+                    <input name="timeout_seconds" type="number" min="15" max="600" value="180" />
+                  </label>
+                  <label class="field-label">Debate Rounds
+                    <input name="debate_rounds" type="number" min="1" max="4" value="2" />
+                  </label>
+                </div>
+                <div class="provider-foot">
+                  <button type="button" class="btn secondary sm test-prov-btn" data-kind="ollama">Test Ollama</button>
+                  <span id="test-res-ollama" class="test-res"></span>
+                </div>
+              </div>
+
+              <div class="settings-save-bar">
+                <span class="micro-note">Keys are stored strictly locally in your <code>data/settings.json</code> and never printed in diagnostics.</span>
+                <button type="submit" class="btn primary">Save Settings</button>
+              </div>
+            </form>
+
+            <!-- Terminal Install One-Liner Card -->
+            <div class="install-card">
+              <div class="install-head">
+                <div>
+                  <strong>Laptop Terminal Install Line</strong>
+                  <p>Installs Collab Studio binaries into <code>%LOCALAPPDATA%\Programs\CollabStudio</code> and keeps user data separate in <code>%LOCALAPPDATA%\CollabStudio\data</code>.</p>
+                </div>
+                <button type="button" id="copyInstallCmdBtn" class="btn secondary sm">Copy Command</button>
+              </div>
+              <pre id="installCmdPreview" class="code-line mono">powershell -NoProfile -ExecutionPolicy Bypass -File ".\install.ps1"</pre>
+            </div>
+          </section>
+        </main>
+
+        <!-- Zone 3: Collapsible Right Context Drawer -->
+        <aside id="contextDrawer" class="md-drawer">
+          <div class="drawer-tabs">
+            <button type="button" class="dtab active" data-dtab="files">Files <span id="drawerFileCount" class="mini-num">0</span></button>
+            <button type="button" class="dtab" data-dtab="sessions">Sessions <span id="drawerSessionCount" class="mini-num">0</span></button>
+            <button type="button" class="dtab" data-dtab="roster">Roster</button>
+          </div>
+
+          <div id="dtabFiles" class="drawer-pane active">
+            <div class="drawer-actions-row">
+              <button type="button" id="drawerAttachBtn" class="btn secondary sm" style="flex:1;">+ Attach</button>
+              <button type="button" id="drawerOpenUploadsBtn" class="btn ghost sm" title="Open uploads folder">Folder</button>
+            </div>
+            <div id="drawerFilesList" class="drawer-list"></div>
+            <div class="drawer-handoff-mini">
+              <button type="button" class="btn ghost sm full-width" data-handoff="opencode" data-launch="false">Copy OpenCode <code>-f</code> Cmd</button>
+              <button type="button" class="btn ghost sm full-width" data-handoff="antigravity" data-launch="true">Send to Antigravity</button>
+            </div>
+          </div>
+
+          <div id="dtabSessions" class="drawer-pane hidden">
+            <div class="drawer-actions-row">
+              <input id="sessionSearchInput" type="search" placeholder="Search sessions..." class="search-input" />
+            </div>
+            <div id="sessionList" class="drawer-list"></div>
+          </div>
+
+          <div id="dtabRoster" class="drawer-pane hidden">
+            <div class="drawer-actions-row">
+              <button type="button" id="drawerCreateAgentBtn" class="btn primary sm full-width">+ Create AI Agent</button>
+            </div>
+            <div id="drawerRosterList" class="drawer-list"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Docked Bottom Composer (Studio View) -->
+      <footer id="composerBar" class="md-composer">
+        <div id="composerAttachments" class="composer-attachments hidden"></div>
+
+        <div class="composer-controls">
+          <div class="composer-chips" id="inlineAgentChips"></div>
+          <button type="button" id="composerAddAgentBtn" class="chip-add-btn">+ Agent</button>
+
+          <div class="composer-spacer"></div>
+
+          <label class="inline-opt" id="synthControl">
+            <span>Synth</span>
+            <select id="synthSelect"></select>
+          </label>
+          <label class="inline-opt hidden" id="roundsControl">
+            <span>Rounds</span>
+            <select id="roundsSelect">
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label class="inline-toggle hidden" id="debateScopeControl">
+            <input id="synthAllRoundsCheck" type="checkbox" />
+            <span>All rounds</span>
+          </label>
+          <label class="inline-toggle" title="Allow OpenCode/Claude CLI tools without interactive prompts">
+            <input id="autoApproveCheck" type="checkbox" />
+            <span>Auto-tools</span>
+          </label>
+          <label class="inline-opt">
+            <span>Roles</span>
+            <select id="teamRolePresetSelect">
+              <option value="">Keep</option>
+              <option value="security_audit">Security</option>
+              <option value="code_review">Review</option>
+              <option value="architecture_rfc">RFC</option>
+              <option value="default">Default</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="composer-input-row">
+          <button type="button" id="composerAttachBtn" class="icon-pill" title="Attach files (or drag & drop)">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <textarea
+            id="promptInput"
+            rows="2"
+            placeholder="Ask your multi-agent team to analyze, build, review, or inspect attached files… (Ctrl+Enter to run)"
+          ></textarea>
+          <div class="composer-cta-group">
+            <span id="statusBadge" class="composer-status">Ready</span>
+            <button type="button" id="stopBtn" class="btn danger sm hidden">Stop</button>
+            <button type="button" id="runBtn" class="btn primary">Run Council</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Datalists for live model autocomplete -->
+  <datalist id="models-opencode"></datalist>
+  <datalist id="models-ollama"></datalist>
+  <datalist id="models-gemini"></datalist>
+  <datalist id="models-claude"></datalist>
+  <datalist id="models-openai_compat"></datalist>
+
+  <!-- Create / Edit AI Agent Wizard Modal -->
+  <div id="agentModal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="agentModalTitle">Create AI Agent</h3>
+          <p class="modal-sub">Pick a template or customize identity, brain, permissions, and reference knowledge files.</p>
+        </div>
+        <button type="button" class="icon-close" data-close="agentModal">✕</button>
+      </div>
+
+      <form id="agentForm" class="modal-body">
+        <input type="hidden" name="editing_id" value="" />
+
+        <div class="template-strip compact">
+          <span class="strip-label">Templates:</span>
+          <button type="button" class="tpl-pill" data-form-tpl="jarvis_gemini">Jarvis (Gemini)</button>
+          <button type="button" class="tpl-pill" data-form-tpl="opencode_builder">OpenCode Builder</button>
+          <button type="button" class="tpl-pill" data-form-tpl="openrouter_r1">DeepSeek R1</button>
+          <button type="button" class="tpl-pill" data-form-tpl="claude_reviewer">Claude Reviewer</button>
+          <button type="button" class="tpl-pill" data-form-tpl="ollama_vision">Ollama Vision</button>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field-label">Display Name
+            <input name="name" type="text" required placeholder="e.g. Jarvis Operator" />
+          </label>
+          <div class="row-gap">
+            <label class="field-label" style="width:74px;">Badge
+              <input name="avatar" type="text" maxlength="2" placeholder="AI" />
+            </label>
+            <label class="field-label" style="width:66px;">Color
+              <input name="color" type="color" value="#0f766e" style="height:36px;padding:2px;" />
+            </label>
+            <label class="field-label" style="flex:1;">Role
+              <input name="role" type="text" value="Specialist" placeholder="e.g. Desktop Operator" />
+            </label>
+          </div>
+
+          <label class="field-label">Provider Backend
+            <select name="kind" id="agentKindSelect">
+              <option value="gemini">Google Gemini / Antigravity API</option>
+              <option value="openai_compat">OpenRouter / OpenAI / Groq / Custom URL</option>
+              <option value="opencode">OpenCode CLI (supports -f files)</option>
+              <option value="claude">Anthropic Claude (CLI / API)</option>
+              <option value="ollama">Ollama Local</option>
+            </select>
+          </label>
+          <label class="field-label">Model ID
+            <input name="model" id="agentModelInput" type="text" list="models-gemini" placeholder="e.g. gemini-2.5-flash" />
+          </label>
+        </div>
+
+        <div id="agentModelPills" class="model-suggest-pills"></div>
+        <div id="agentVisionStatus" class="vision-note"></div>
+
+        <div class="form-grid-2">
+          <label class="field-label">Custom Base URL <span class="micro-note">(optional)</span>
+            <input name="base_url" type="text" placeholder="https://openrouter.ai/api/v1" />
+          </label>
+          <label class="field-label">Per-Agent API Key Override <span class="micro-note">(optional)</span>
+            <input name="api_key" type="password" placeholder="Leave blank to use Keys tab" />
+          </label>
+        </div>
+
+        <label class="field-label">Short Description
+          <input name="description" type="text" placeholder="What this agent is great at..." />
+        </label>
+
+        <label class="field-label">System Instructions
+          <textarea name="system_prompt" rows="3" placeholder="Define tone, expertise, and rules for this agent..."></textarea>
+        </label>
+
+        <div class="caps-row">
+          <span class="strip-label">Capabilities:</span>
+          <label class="check-row"><input type="checkbox" name="cap_files" checked /><span>File Context</span></label>
+          <label class="check-row"><input type="checkbox" name="cap_vision" /><span>Vision</span></label>
+          <label class="check-row"><input type="checkbox" name="cap_desktop_control" /><span>Jarvis Desktop Control</span></label>
+          <label class="check-row"><input type="checkbox" name="enabled" checked /><span>Enabled in Studio</span></label>
+        </div>
+
+        <div id="agentRefFilesSection" class="ref-files-box hidden">
+          <div class="ref-files-head">
+            <span>Persistent Reference Files (always sent to this agent)</span>
+            <button type="button" id="agentAddRefFileBtn" class="btn secondary sm">+ Add File</button>
+            <input type="file" id="agentRefFileInput" multiple class="hidden" />
+          </div>
+          <div id="agentRefFilesList" class="ref-files-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn ghost sm" data-close="agentModal">Cancel</button>
+          <button type="submit" id="agentSubmitBtn" class="btn primary">Save Agent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- File Preview Modal -->
+  <div id="filePreviewModal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="filePreviewTitle">File Preview</h3>
+          <p id="filePreviewMeta" class="modal-sub mono"></p>
+        </div>
+        <button type="button" class="icon-close" data-close="filePreviewModal">✕</button>
+      </div>
+      <div class="modal-body" id="filePreviewBody"></div>
+    </div>
+  </div>
+
+  <!-- Optional Video Walkthrough Modal -->
+  <div id="videoGuideModal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h3>Quick Walkthrough Video</h3>
+          <p class="modal-sub">On-demand reference — no looping backdrop video cluttering your workspace.</p>
+        </div>
+        <button type="button" class="icon-close" data-close="videoGuideModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <video id="guideModalVideo" class="guide-video" controls preload="none">
+          <source src="/static/api-guide-bg.webm" type="video/webm" />
+        </video>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Desktop Dialog Modal (replaces alert/confirm/prompt) -->
+  <div id="dialogModal" class="modal hidden">
+    <div class="modal-card small">
+      <div class="modal-header">
+        <h3 id="dialogTitle">Confirm</h3>
+        <button type="button" class="icon-close" id="dialogCloseBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="dialogMessage" class="dialog-msg"></p>
+        <input id="dialogInput" class="dialog-input hidden" type="text" />
+        <div class="modal-footer">
+          <button type="button" id="dialogCancelBtn" class="btn ghost sm">Cancel</button>
+          <button type="button" id="dialogConfirmBtn" class="btn primary sm">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
